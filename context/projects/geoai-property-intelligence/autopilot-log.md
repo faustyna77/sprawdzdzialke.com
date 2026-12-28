@@ -15,7 +15,7 @@ updated: 2026-12-28
 | stack | `technical-foundation.md` | ukończony; hosting produkcyjny otwarty |
 | plan | `implementation-plan.md` | ukończony |
 | bootstrap | `bootstrap.md` | ukończony |
-| implement, faza 0 | `progress.md` | wykonana; CI na GitHubie jeszcze nie uruchomione |
+| implement, fazy 0–1 | `progress.md` | ukończone |
 
 ## Zmiany względem wywiadu
 

@@ -1,0 +1,72 @@
+70
+020811_2.0010.10|dolnośląskie|powiat kłodzki|Nowa Ruda|Nowa Wieś|10
+026201_1.0031.10|dolnośląskie|powiat Legnica|Legnica (miasto)|Nowa Wieś|10
+040207_5.0013.10|kujawsko-pomorskie|powiat brodnicki|Jabłonowo Pomorskie|Nowa Wieś|10
+040809_2.0007.10|kujawsko-pomorskie|powiat lipnowski|Wielgie|Nowa Wieś|10
+041504_2.0016.10|kujawsko-pomorskie|powiat toruński|Lubicz|Nowa Wieś|10
+041808_5.0019.10|kujawsko-pomorskie|powiat włocławski|Izbica Kujawska|Nowa Wieś|10
+041811_5.0028.10|kujawsko-pomorskie|powiat włocławski|Lubień Kujawski|Nowa Wieś|10
+060214_5.0008.10|lubelskie|biłgorajski|Turobin|Nowa Wieś|10
+060812_2.0004.10|lubelskie|powiat lubartowski|Serniki|Nowa Wieś|10
+061811_2.0012.10|lubelskie|tomaszowski|Tomaszów Lubelski|Nowa Wieś|10
+062011_2.0006.10|lubelskie|powiat zamojski|Stary Zamość|Nowa Wieś|10
+100206_2.0019.10|łódzkie|powiat kutnowski|Kutno|Nowa Wieś|10
+101103_5.0033.10|łódzkie|powiat poddębicki|Poddębice|Nowa Wieś|10
+101105_2.0017.10|łódzkie|powiat poddębicki|Wartkowice|Nowa Wieś|10
+101404_2.0015.10|łódzkie|powiat sieradzki|Brzeźnio|Nowa Wieś|10
+101705_5.0018.10|łódzkie|wieluński|Osjaków|Nowa Wieś|10
+120610_5.0007.10|małopolskie|powiat krakowski|Skała|Nowa Wieś|10
+120901_5.0008.10|małopolskie|powiat myślenicki|Dobczyce - G|Nowa Wieś|10
+140206_2.0017.10|mazowieckie|powiat ciechanowski|Ojrzeń|Nowa Wieś|10
+140402_2.0026.10|mazowieckie|powiat gostyniński|Gostynin|Nowa Wieś|10
+140611_5.0048.10|mazowieckie|powiat grójecki|Warka|Nowa Wieś|10
+140903_5.0025.10|mazowieckie|lipski|Lipsko|Nowa Wieś|10
+140905_5.0019.10|mazowieckie|powiat lipski|Sienno|Nowa Wieś|10
+141206_5.0021.10|mazowieckie|powiat miński|Dobre|Nowa Wieś|10
+141308_2.0014.10|mazowieckie|powiat mławski|Szydłowo|Nowa Wieś|10
+141705_2.0015.10|mazowieckie|powiat otwocki|Kołbiel|Nowa Wieś|10
+141905_5.0034.10|mazowieckie|powiat płocki|Drobin|Nowa Wieś|10
+141909_2.0013.10|mazowieckie|powiat płocki|Nowy Duninów|Nowa Wieś|10
+142804_2.0015.10|mazowieckie|powiat sochaczewski|Młodzieszyn|Nowa Wieś|10
+142806_2.0017.10|mazowieckie|powiat sochaczewski|Rybno|Nowa Wieś|10
+142905_5.0021.10|mazowieckie|powiat sokołowski|Kosów Lacki|Nowa Wieś|10
+143201_5.0024.10|mazowieckie|powiat warszawski zachodni|Błonie|Nowa Wieś|10
+143501_2.0009.10|mazowieckie|powiat wyszkowski|Brańszczyk|Nowa Wieś|10
+143503_2.0009.10|mazowieckie|powiat wyszkowski|Rząśnik|Nowa Wieś|10
+143702_2.0016.10|mazowieckie|powiat żuromiński|Kuczbork-Osada|Nowa Wieś|10
+143705_2.0011.10|mazowieckie|powiat żuromiński|Siemiątkowo|Nowa Wieś|10
+160802_5.0441.10|opolskie|powiat oleski|Gorzów Śląski|Nowa Wieś|10
+180702_5.0012.10|podkarpackie|powiat krośnieński|Dukla|Nowa Wieś|10
+181301_5.0022.10|podkarpackie|powiat przemyski|Bircza|Nowa Wieś|10
+181613_2.0004.10|podkarpackie|powiat rzeszowski|Trzebownisko|Nowa Wieś|10
+200807_2.0013.10|podlaskie|powiat moniecki|Trzcianne|Nowa Wieś|10
+201101_5.0022.10|podlaskie|powiat sokólski|Dąbrowa Białostocka|Nowa Wieś|10
+201201_2.0017.10|podlaskie|powiat suwalski|Bakałarzewo|Nowa Wieś|10
+220107_2.0009.10|pomorskie|powiat bytowski|Parchowo|Nowa Wieś|10
+220506_2.0010.10|pomorskie|powiat kartuski|Stężyca|Nowa Wieś|10
+220904_2.0010.10|pomorskie|powiat malborski|Malbork|Nowa Wieś|10
+221312_2.0003.10|pomorskie|powiat starogardzki|Starogard Gdański|Nowa Wieś|10
+221605_5.0010.10|pomorskie|powiat sztumski|Sztum|Nowa Wieś|10
+240601_5.0010.10|śląskie|powiat kłobucki|Kłobuck|Nowa Wieś|10
+240901_1.0007.10|śląskie|powiat myszkowski|Myszków (miasto)|Nowa Wieś|10
+247201_1.0008.AR_1.10|śląskie|powiat Ruda Śląska|Ruda Śląska (miasto)|Nowa Wieś|10
+260101_5.0023.10|świętokrzyskie|powiat buski|Busko-Zdrój|Nowa Wieś|10
+260106_5.0011.10|świętokrzyskie|powiat buski|Stopnica|Nowa Wieś|10
+260204_2.0009.10|świętokrzyskie|powiat jędrzejowski|NAGŁOWICE|NOWA WIEŚ|10
+260903_5.0019.10|świętokrzyskie|powiat sandomierski|Klimontów|Nowa Wieś|10
+280407_5.0029.10|warmińsko-mazurskie|powiat elbląski|Pasłęk|Nowa Wieś|10
+280703_2.0027.10|warmińsko-mazurskie|powiat iławski|Iława|Nowa Wieś|10
+300207_5.0008.10|wielkopolskie|powiat czarnkowsko-trzcianecki|Trzcianka|Nowa Wieś|10
+300910_2.0016.AR_1.10|wielkopolskie|powiat kolski|Osiek Mały|Nowa Wieś|10
+301010_5.0015.10|wielkopolskie|powiat koniński|Sompolno|Nowa Wieś|10
+301105_5.0015.10|wielkopolskie|powiat kościański|Śmigiel|Nowa Wieś|10
+301205_2.0008.AR_2.10|wielkopolskie|powiat krotoszyński|Rozdrażew|Nowa Wieś|10
+301205_2.0008.AR_1.10|wielkopolskie|powiat krotoszyński|Rozdrażew|Nowa Wieś|10
+301506_5.0005.10|wielkopolskie|powiat nowotomyski|Zbąszyń|Nowa Wieś|10
+302006_5.0016.AR_1.10|wielkopolskie|powiat pleszewski|Pleszew|Nowa Wieś|10
+302006_5.0016.AR_2.10|wielkopolskie|powiat pleszewski|Pleszew|Nowa Wieś|10
+302306_2.0023.10|wielkopolskie|powiat słupecki|Słupca|Nowa Wieś|10
+302308_5.0021.10|wielkopolskie|powiat słupecki|Zagórów|Nowa Wieś|10
+302408_5.0012.10|wielkopolskie|powiat szamotulski|Wronki|Nowa Wieś|10
+302901_2.0012.10|wielkopolskie|powiat wolsztyński|Przemęt|Nowa Wieś|10
+

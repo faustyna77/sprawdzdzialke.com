@@ -21,3 +21,8 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Generowane
+apps/web/public/maplibre/
+apps/web/test-results/
+apps/web/playwright-report/

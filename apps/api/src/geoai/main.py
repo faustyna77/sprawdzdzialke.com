@@ -1,12 +1,18 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, Response, status
+import httpx2
+from fastapi import Depends, FastAPI, Request, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from geoai import parcels
 from geoai.db import get_engine
+from geoai.sources.http import TIMEOUT, SourceError
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +28,20 @@ class Readiness(BaseModel):
     database: Literal["ok", "unavailable", "missing_extensions"]
 
 
-app = FastAPI(title="GeoAI Property Intelligence API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async with httpx2.AsyncClient(timeout=TIMEOUT) as client:
+        app.state.http = client
+        yield
+
+
+app = FastAPI(title="GeoAI Property Intelligence API", version="0.1.0", lifespan=lifespan)
+app.include_router(parcels.router)
+
+
+@app.exception_handler(SourceError)
+async def source_unavailable(_request: Request, _error: SourceError) -> JSONResponse:
+    return JSONResponse({"detail": "source_unavailable"}, status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 @app.get("/health/live")

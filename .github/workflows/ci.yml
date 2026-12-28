@@ -76,10 +76,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - run: docker compose up -d --build --wait
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
       - name: Smoke test
         run: |
           curl -fsS http://127.0.0.1:8200/health/ready
-          curl -fsS http://127.0.0.1:3200 | grep -q 'data-api-status="ok"'
+          curl -fsS http://127.0.0.1:3200/api/health/ready
+      - name: Testy E2E
+        working-directory: apps/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium-headless-shell
+          npm run test:e2e
       - if: failure()
-        run: docker compose logs
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs

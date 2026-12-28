@@ -1,15 +1,41 @@
 @import "tailwindcss";
+@import "@fontsource-variable/source-sans-3";
 
 @theme {
+  --font-sans: "Source Sans 3 Variable", system-ui, sans-serif;
+
   --color-background: #f7f8f5;
   --color-surface: #ffffff;
   --color-foreground: #17211c;
   --color-muted: #55615b;
   --color-accent: #17493a;
   --color-line: #d5dbd6;
+  --color-control: #7c8882;
+  --color-parcel: #0b3d91;
+
+  /* Zarezerwowane dla ocen ryzyka. */
+  --color-green: #1e6b3a;
+  --color-yellow: #7a5200;
+  --color-red: #a3261d;
+  --color-unknown: #4a5560;
 }
 
 body {
   background: var(--color-background);
   color: var(--color-foreground);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-parcel);
+  outline-offset: 2px;
+}
+
+@utility button-primary {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-accent px-5 font-semibold text-surface hover:bg-foreground disabled:cursor-default disabled:opacity-60;
+}
+
+@utility button-secondary {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-control bg-surface px-5 font-semibold text-accent hover:border-accent;
 }

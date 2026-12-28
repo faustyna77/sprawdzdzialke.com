@@ -41,6 +41,16 @@ npm ci
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
+Testy E2E działają na nagranych odpowiedziach rejestrów, bez ruchu do GUGiK:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+npx playwright install --with-deps chromium-headless-shell
+npm run test:e2e
+```
+
+Nowe nagrania zapisuj w `apps/api/tests/recordings` dokładnie tak, jak zwróciła je usługa.
+
 ## Git
 
 Pracuj na gałęzi. Commituj i wypychaj ją samodzielnie, bez pytania; CI rusza po każdym push. Połączenie z `master` wykonuje użytkownik.

@@ -1,0 +1,15 @@
+# Nakładka na docker-compose.yml: rejestry publiczne zastąpione nagraniami.
+services:
+  fake-gugik:
+    image: python:3.13-slim
+    command: ["python", "/fake/fake_gugik.py", "/recordings"]
+    volumes:
+      - ./infra/e2e:/fake:ro
+      - ./apps/api/tests/recordings:/recordings:ro
+
+  api:
+    environment:
+      ULDK_URL: http://fake-gugik:8000/
+      UUG_URL: http://fake-gugik:8000/
+    depends_on:
+      fake-gugik: { condition: service_started }

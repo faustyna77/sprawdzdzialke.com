@@ -2,7 +2,7 @@
 
 Aplikacja, która przed zakupem działki pod dom zbiera dane z rejestrów publicznych i pokazuje ryzyka wraz ze źródłami. Nazwa jest robocza.
 
-**Stan:** szkielet aplikacji (faza 0). Wyszukiwanie działek i raport jeszcze nie działają.
+**Stan:** działa wyszukiwanie działki po adresie, numerze i na mapie wraz z wymiarami (faza 1). Raportu o ryzykach jeszcze nie ma.
 
 ## Uruchomienie
 
@@ -23,6 +23,9 @@ Porty i hasło lokalnej bazy zmienisz w `.env` według `.env.example`. Dane usuw
 flowchart LR
   Web[apps/web: Next.js] -->|HTTP| Api[apps/api: FastAPI]
   Api --> Db[(PostgreSQL: PostGIS, pgvector)]
+  Api -->|działki| Uldk[ULDK GUGiK]
+  Api -->|adresy| Uug[UUG GUGiK]
+  Web -->|podkład| Ofm[OpenFreeMap]
 ```
 
 Docelowa architektura i plan są w [`context/projects/geoai-property-intelligence`](context/projects/geoai-property-intelligence).
