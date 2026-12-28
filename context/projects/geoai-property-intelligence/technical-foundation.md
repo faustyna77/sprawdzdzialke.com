@@ -65,12 +65,12 @@ Konfiguracja osobno dla każdego kroku. Propozycja startowa do testu jakości: `
 
 - **Środowiska:** development (Docker Compose), staging, production.
 - **Staging:** Vercel (frontend), Railway EU West (API i worker), Supabase UE. `auto_deploy: no`.
-- **Production:** wymaga decyzji. Potwierdzony zestaw z Vercel Pro kosztuje ok. 228–270 zł, ponad limit 200 zł. Rekomendacja: frontend także na Railway, ok. 166–187 zł.
+- **Production:** frontend na Vercel (decyzja użytkownika 2026-12-28), API i worker na Railway, Supabase. Szacunek 228–270 zł/mies., czyli ponad pierwotny limit 200 zł.
 - CI/CD: GitHub Actions według 12 kroków z wywiadu; produkcja po ręcznym zatwierdzeniu, z rollbackiem do poprzedniego obrazu.
 
 ## Operational constraints
 
-- Limity: hosting 200 zł/mies.; AI cel 0,50 zł, maksimum 2 zł na raport.
+- Limity: hosting 200 zł/mies. (przy Vercel Pro do podniesienia przed produkcją); AI cel 0,50 zł, maksimum 2 zł na raport.
 - Obecna maszyna ma ok. 3 GB RAM, 8,6 GB wolnego dysku i nie wykryto karty NVIDIA. Pełny zestaw i modele lokalne trzeba uruchamiać gdzie indziej.
 - Sentry i Langfuse w UE, bez danych osobowych w śladach.
 
@@ -85,5 +85,4 @@ Konfiguracja osobno dla każdego kroku. Propozycja startowa do testu jakości: `
 
 - Adresy WFS Rejestru Urbanistycznego (z tej maszyny brak odpowiedzi).
 - Dane wektorowe powodzi do dokładnych przecięć.
-- Zestaw produkcyjny, po decyzji o budżecie.
 - Maszyna do modeli lokalnych.

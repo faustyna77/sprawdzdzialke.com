@@ -2,7 +2,7 @@
 project_id: geoai-property-intelligence
 source_mode: inspiration-link
 source_url: https://sprawdzdzialke.com/
-status: planned
+status: implementing
 created: 2026-12-28
 updated: 2026-12-28
 ---

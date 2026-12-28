@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://geoai:local-dev-only@127.0.0.1:5433/geoai_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked
+        working-directory: apps/api
+      - run: uv run ruff format --check .
+        working-directory: apps/api
+      - run: uv run ruff check .
+        working-directory: apps/api
+      - run: uv run mypy
+        working-directory: apps/api
+      - name: Baza testowa
+        run: |
+          docker compose up -d --build --wait db
+          docker compose exec -T db createdb -U geoai geoai_test
+      - run: uv run pytest
+        working-directory: apps/api
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+      - name: Sekrety w historii
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: Zależności Pythona
+        working-directory: apps/api
+        run: |
+          uv export --locked --no-emit-project --quiet -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+      - name: Zależności Node
+        working-directory: apps/web
+        run: npm audit --audit-level=high
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build --wait
+      - name: Smoke test
+        run: |
+          curl -fsS http://127.0.0.1:8200/health/ready
+          curl -fsS http://127.0.0.1:3200 | grep -q 'data-api-status="ok"'
+      - if: failure()
+        run: docker compose logs

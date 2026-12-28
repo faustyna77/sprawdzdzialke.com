@@ -1,0 +1,53 @@
+name: geoai
+
+x-api: &api
+  build: ./apps/api
+  image: geoai-api
+  environment:
+    DATABASE_URL: postgresql+psycopg://geoai:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/geoai
+
+services:
+  db:
+    build: ./infra/db
+    image: geoai-db
+    environment:
+      POSTGRES_USER: geoai
+      POSTGRES_DB: geoai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      # -h wymusza TCP: serwer startowy initdb słucha tylko na gnieździe lokalnym.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "geoai"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *api
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    ports: ["127.0.0.1:${API_PORT:-8200}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: ./apps/web
+    image: geoai-web
+    environment:
+      API_URL: http://api:8000
+    ports: ["127.0.0.1:${WEB_PORT:-3200}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db-data:

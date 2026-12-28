@@ -32,17 +32,17 @@ Pełne, dosłowne odpowiedzi: `interview.md`.
 - Next.js, TypeScript, Tailwind, MapLibre, shadcn/ui; FastAPI; PostgreSQL z PostGIS i pgvector; LangGraph; SSE; Playwright PDF; Docker Compose.
 - Wymienni dostawcy modeli: Claude (domyślnie), OpenAI, OpenRouter, Ollama, LM Studio, vLLM, API zgodne z OpenAI.
 - Vercel, Railway, Supabase, Langfuse, Sentry; regiony UE.
-- Hosting do 200 zł/mies.; AI docelowo 0,50 zł, maksymalnie 2 zł za raport.
+- Hosting: cel 200 zł/mies., zestaw z Vercel szacowany na 228–270 zł; AI docelowo 0,50 zł, maksymalnie 2 zł za raport.
 - CI/CD: GitHub Actions; środowiska development, staging, production.
 
 ## Autopilot scope
 
-scope: planning
+scope: through-verify
 
 ## Execution authorization
 
-- bootstrap: no
-- implementation: no
+- bootstrap: yes (zgoda użytkownika 2026-12-28)
+- implementation: yes (zgoda użytkownika 2026-12-28)
 - workspace: repozytorium `faustyna77/sprawdzdzialke.com` (`apps/web`, `apps/api`)
 - git: commity na osobnej gałęzi tak; push i PR po zgodzie; merge wykonuje użytkownik
 - deployment_environment: staging

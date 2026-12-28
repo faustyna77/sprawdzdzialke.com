@@ -16,12 +16,11 @@ Zakres: F1–F16 z `product-brief.md`. Wykluczenia: sekcja Non-goals tamże.
 
 | Decyzja | Kto | Najpóźniej |
 |---|---|---|
-| Zgoda na bootstrap i implementację | użytkownik | przed fazą 0 |
 | Nazwa produktu | użytkownik | przed fazą 9 |
 | Reguła podstawy zabudowy | prawnik lub urbanista | przed końcem fazy 4 |
 | Użycie SOPO | PIG-PIB | przed produkcją |
 | Osoba oceniająca 20 działek | użytkownik | przed fazą 8 |
-| Hosting produkcyjny i budżet | użytkownik | przed produkcją |
+| Nowy limit hostingu dla Vercel (szacunek 228–270 zł) | użytkownik | przed produkcją |
 
 ## Implementation phases
 
@@ -96,7 +95,7 @@ Produkcja jest osobną decyzją po fazie 9.
 | Brak danych udaje brak zagrożenia | stany adapterów i testy wyjątków z HTTP 200 |
 | Błędne daty w GML | uzgadnianie z dziennikiem urzędowym |
 | Warunki SOPO | ostrożna prezentacja, zapytanie do PIG-PIB |
-| Przekroczony hosting | frontend na Railway lub wyższy limit |
+| Przekroczony hosting | potwierdzenie cen i nowy limit przed produkcją |
 | Słaba jakość skanów uchwał | OCR z oceną jakości, UNKNOWN przy niskiej pewności |
 | Konkurenci z podobnym raportem | przewaga: źródła, UNKNOWN i cytaty |
 

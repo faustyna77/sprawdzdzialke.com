@@ -1,7 +1,7 @@
 ---
 project_id: geoai-property-intelligence
 input: context/projects/geoai-property-intelligence/workflow-input.md
-scope: planning
+scope: through-verify
 updated: 2026-12-28
 ---
 
@@ -14,6 +14,8 @@ updated: 2026-12-28
 | design | `design-brief.md` | ukończony; decyzje z części 3 wywiadu |
 | stack | `technical-foundation.md` | ukończony; hosting produkcyjny otwarty |
 | plan | `implementation-plan.md` | ukończony |
+| bootstrap | `bootstrap.md` | ukończony |
+| implement, faza 0 | `progress.md` | wykonana; CI na GitHubie jeszcze nie uruchomione |
 
 ## Zmiany względem wywiadu
 
@@ -21,10 +23,12 @@ updated: 2026-12-28
 - PyMuPDF zastąpiony przez pypdfium2.
 - Osuwiska z SOPO ograniczone do YELLOW.
 
+- Zgoda na bootstrap i implementację oraz wybór Vercel: 2026-12-28. Nazwa odłożona.
+
 ## Granica uprawnień
 
-Zatrzymano po `plan`. `bootstrap: no`, `implementation: no`, brak wdrożenia i push.
+Bez wdrożenia, push i PR. Fazy realizowane pojedynczo.
 
 ## Najmniejsza potrzebna odpowiedź
 
-`bootstrap: tak, implementacja: tak`, aby rozpocząć fazę 0. Pozostałe decyzje i ich terminy są w `implementation-plan.md`.
+Dodanie klucza deploy z prawem zapisu w GitHubie i zgoda na push, aby uruchomić CI.
