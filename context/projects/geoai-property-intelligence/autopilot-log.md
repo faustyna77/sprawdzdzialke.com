@@ -27,8 +27,8 @@ updated: 2026-12-28
 
 ## Granica uprawnień
 
-Bez wdrożenia, push i PR. Fazy realizowane pojedynczo.
+Push gałęzi samodzielnie; bez wdrożenia i łączenia z `master`. Fazy realizowane pojedynczo.
 
 ## Najmniejsza potrzebna odpowiedź
 
-Dodanie klucza deploy z prawem zapisu w GitHubie i zgoda na push, aby uruchomić CI.
+Brak na ten moment.

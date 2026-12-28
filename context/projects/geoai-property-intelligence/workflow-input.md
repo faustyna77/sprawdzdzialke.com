@@ -44,7 +44,7 @@ scope: through-verify
 - bootstrap: yes (zgoda użytkownika 2026-12-28)
 - implementation: yes (zgoda użytkownika 2026-12-28)
 - workspace: repozytorium `faustyna77/sprawdzdzialke.com` (`apps/web`, `apps/api`)
-- git: commity na osobnej gałęzi tak; push i PR po zgodzie; merge wykonuje użytkownik
+- git: commity i push gałęzi samodzielnie (decyzja użytkownika 2026-12-28); merge wykonuje użytkownik
 - deployment_environment: staging
 - auto_deploy: no
 - on_deployment_mismatch: stop

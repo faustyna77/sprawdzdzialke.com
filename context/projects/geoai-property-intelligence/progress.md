@@ -26,7 +26,7 @@ Brak formalnie ukończonych. Faza 0 czeka na zielone CI.
 
 ## Blockers
 
-- CI nie działało jeszcze na GitHubie: klucz deploy nie jest dodany.
+Brak.
 
 ## Remaining phases
 

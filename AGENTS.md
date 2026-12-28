@@ -43,4 +43,4 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 ## Git
 
-Pracuj na gałęzi. Push i PR po zgodzie użytkownika. Połączenie z `master` wykonuje użytkownik.
+Pracuj na gałęzi. Commituj i wypychaj ją samodzielnie, bez pytania; CI rusza po każdym push. Połączenie z `master` wykonuje użytkownik.
