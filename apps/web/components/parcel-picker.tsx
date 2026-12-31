@@ -4,11 +4,12 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError, parcelAt, parcelById, search, type Parcel, type SearchResults } from "@/lib/api";
-import { formatArea, formatDateTime, formatLength } from "@/lib/format";
 
+import { ParcelFacts } from "./parcel-facts";
 import type { Focus } from "./parcel-map";
 import { ResultList, type Choice } from "./result-list";
 import { SearchForm } from "./search-form";
+import { StartReport } from "./start-report";
 
 const ParcelMap = dynamic(() => import("./parcel-map").then((module) => module.ParcelMap), {
   ssr: false,
@@ -34,9 +35,9 @@ function setUrl(params: Record<string, string>) {
   window.history.replaceState(null, "", query ? `/mapa?${query}` : "/mapa");
 }
 
-function parcelState(parcel: Parcel, signal: AbortSignal): State {
+function parcelState(parcel: Parcel, signal: AbortSignal, confirmed = false): State {
   if (!signal.aborted) setUrl({ id: parcel.id });
-  return { status: "parcel", parcel, confirmed: false };
+  return { status: "parcel", parcel, confirmed };
 }
 
 /** Jedyny wynik otwieramy od razu, o ile oba rejestry odpowiedziały. */
@@ -51,9 +52,14 @@ function onlyChoice(results: SearchResults): Choice | undefined {
 export function ParcelPicker({
   initialQuery,
   initialId,
+  initialConfirmed,
+  loggedIn,
 }: {
   initialQuery: string;
   initialId: string;
+  /** Po powrocie z logowania nie pytamy drugi raz o tę samą działkę. */
+  initialConfirmed: boolean;
+  loggedIn: boolean;
 }) {
   const [state, setState] = useState<State>({
     status: initialId || initialQuery ? "loading" : "idle",
@@ -73,7 +79,8 @@ export function ParcelPicker({
       if (controller.signal.aborted) return;
       const kind = error instanceof ApiError ? error.kind : "unavailable";
       if (!(error instanceof ApiError)) console.error(error);
-      setState(kind === "unavailable" ? { status: kind, task } : { status: kind });
+      const known = kind === "not_found" || kind === "invalid";
+      setState(known ? { status: kind } : { status: "unavailable", task });
     }
   }, []);
 
@@ -112,12 +119,14 @@ export function ParcelPicker({
     if (initialId) {
       // execute zmienia stan dopiero po odpowiedzi API, nie synchronicznie.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      void execute(async (signal) => parcelState(await parcelById(initialId, signal), signal));
+      void execute(async (signal) =>
+        parcelState(await parcelById(initialId, signal), signal, initialConfirmed),
+      );
     } else if (initialQuery) {
       void execute(searchTask(initialQuery));
     }
     return () => request.current?.abort();
-  }, [initialId, initialQuery, execute, searchTask]);
+  }, [initialId, initialQuery, initialConfirmed, execute, searchTask]);
 
   return (
     <main className="flex flex-1 flex-col lg:grid lg:grid-cols-[26rem_1fr]">
@@ -140,6 +149,7 @@ export function ParcelPicker({
         >
           <Panel
             state={state}
+            loggedIn={loggedIn}
             onChoose={choose}
             onRetry={run}
             onConfirm={(parcel) => setState({ status: "parcel", parcel, confirmed: true })}
@@ -166,12 +176,14 @@ export function ParcelPicker({
 
 function Panel({
   state,
+  loggedIn,
   onChoose,
   onRetry,
   onConfirm,
   onReset,
 }: {
   state: State;
+  loggedIn: boolean;
   onChoose: (choice: Choice) => void;
   onRetry: (task: Task) => void;
   onConfirm: (parcel: Parcel) => void;
@@ -220,7 +232,7 @@ function Panel({
         </>
       );
     case "parcel":
-      return <ParcelDetails {...state} onConfirm={onConfirm} onReset={onReset} />;
+      return <ParcelDetails {...state} loggedIn={loggedIn} onConfirm={onConfirm} onReset={onReset} />;
   }
 }
 
@@ -264,46 +276,22 @@ function Results({
 function ParcelDetails({
   parcel,
   confirmed,
+  loggedIn,
   onConfirm,
   onReset,
 }: {
   parcel: Parcel;
   confirmed: boolean;
+  loggedIn: boolean;
   onConfirm: (parcel: Parcel) => void;
   onReset: () => void;
 }) {
-  const rows = [
-    ["Obręb", parcel.region],
-    ["Gmina", parcel.commune],
-    ["Powiat", parcel.county.replace(/^powiat /, "")],
-    ["Powierzchnia", formatArea(parcel.area_m2)],
-    ["Obwód", formatLength(parcel.perimeter_m)],
-    ["Wymiary", `${formatLength(parcel.length_m)} × ${formatLength(parcel.width_m)}`],
-    ["Identyfikator", parcel.id],
-  ] as const;
   return (
     <>
       <h2 className="text-2xl font-semibold">Działka {parcel.number}</h2>
-      <dl className="mt-3 divide-y divide-line border-y border-line tabular-nums">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-4 py-2">
-            <dt className="text-muted">{label}</dt>
-            <dd className="text-right font-semibold break-all">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-3 text-sm text-muted">
-        Wymiary liczymy z granic na mapie, więc powierzchnia może różnić się od tej w ewidencji.
-        „Wymiary” to boki najmniejszego prostokąta, w którym mieści się działka.
-      </p>
-      <p className="mt-2 text-sm text-muted">
-        Źródło: {parcel.source.name}, pobrano {formatDateTime(parcel.source.fetched_at)}. Rejestr
-        nie podaje daty aktualności danych.
-      </p>
+      <ParcelFacts parcel={parcel} />
       {confirmed ? (
-        <p className="mt-4 rounded-md border border-line bg-surface p-4">
-          <strong>Działka wybrana.</strong> Raport o ryzykach jest jeszcze w budowie.
-        </p>
+        <StartReport parcelId={parcel.id} loggedIn={loggedIn} />
       ) : (
         <button
           type="button"

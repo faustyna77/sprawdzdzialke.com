@@ -4,13 +4,13 @@ from typing import Annotated, Any, Literal
 
 import httpx2
 import shapely
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, StringConstraints
 
 from geoai import gis
 from geoai.config import Settings, get_settings
 from geoai.sources import uldk, uug
-from geoai.sources.http import SourceError
+from geoai.sources.http import SourceError, http_client
 
 MAX_PARCELS = 50
 
@@ -61,13 +61,7 @@ class SearchResponse(BaseModel):
     """Rejestry, które nie odpowiedziały. Ich pusta lista nie oznacza braku wyników."""
 
 
-def _http(request: Request) -> httpx2.AsyncClient:
-    client = request.app.state.http
-    assert isinstance(client, httpx2.AsyncClient)  # noqa: S101
-    return client
-
-
-Http = Annotated[httpx2.AsyncClient, Depends(_http)]
+Http = Annotated[httpx2.AsyncClient, Depends(http_client)]
 Config = Annotated[Settings, Depends(get_settings)]
 
 
@@ -99,9 +93,7 @@ def _place(place: uug.Place) -> PlaceOption:
     return PlaceOption(kind=place.kind, label=place.label, lon=lon, lat=lat)
 
 
-def _parcel(record: uldk.ParcelRecord | None) -> Parcel:
-    if record is None:
-        raise HTTPException(404, detail="parcel_not_found")
+def describe(record: uldk.ParcelRecord) -> Parcel:
     size = gis.measure(record.geometry)
     geographic = gis.to_wgs84(record.geometry)
     return Parcel(
@@ -119,13 +111,19 @@ def _parcel(record: uldk.ParcelRecord | None) -> Parcel:
     )
 
 
+def _found(record: uldk.ParcelRecord | None) -> Parcel:
+    if record is None:
+        raise HTTPException(404, detail="parcel_not_found")
+    return describe(record)
+
+
 @router.get("/parcels", responses={404: {}, 503: {}})
 async def parcel_by_id(
     client: Uldk,
     # Identyfikator zawiera „/”, dlatego jest parametrem, a nie częścią ścieżki.
     parcel_id: Annotated[str, Query(alias="id", max_length=60, pattern=uldk.PARCEL_ID.pattern)],
 ) -> Parcel:
-    return _parcel(await client.by_id(parcel_id))
+    return _found(await client.by_id(parcel_id))
 
 
 @router.get("/parcels/at", responses={404: {}, 503: {}})
@@ -134,7 +132,7 @@ async def parcel_at(
     lon: Annotated[float, Query(ge=14, le=24.5)],
     lat: Annotated[float, Query(ge=48.9, le=55)],
 ) -> Parcel:
-    return _parcel(await client.at(lon, lat))
+    return _found(await client.at(lon, lat))
 
 
 @router.get("/search", responses={503: {}})

@@ -36,7 +36,7 @@ test("numer działki prowadzi do granic, wymiarów i potwierdzenia", async ({ pa
   const confirm = await page.getByRole("button", { name: "To ta działka" }).boundingBox();
   if (page.viewportSize()!.width < 1024) expect(map!.y).toBeLessThan(confirm!.y);
   await page.getByRole("button", { name: "To ta działka" }).click();
-  await expect(page.getByText("Działka wybrana.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Załóż konto i wygeneruj raport" })).toBeVisible();
 });
 
 test("adres otwiera działkę, na której leży", async ({ page }) => {

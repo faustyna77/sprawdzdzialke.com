@@ -3,6 +3,7 @@ import logging
 from collections.abc import Mapping
 
 import httpx2
+from fastapi import Request
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +21,13 @@ class SourceError(Exception):
     def __init__(self, source: str, reason: str) -> None:
         super().__init__(f"{source}: {reason}")
         self.source = source
+
+
+def http_client(request: Request) -> httpx2.AsyncClient:
+    """Wspólny klient HTTP, otwarty przez cały czas działania API."""
+    client = request.app.state.http
+    assert isinstance(client, httpx2.AsyncClient)  # noqa: S101
+    return client
 
 
 async def fetch_text(

@@ -1,43 +1,53 @@
 ---
 project_id: geoai-property-intelligence
 status: implementing
-updated: 2026-12-28
+updated: 2026-12-31
 ---
 
 ## Completed phases
 
 - **Faza 0: szkielet.** CI zielone: https://github.com/faustyna77/sprawdzdzialke.com/actions/runs/52216008814
 - **Faza 1: wybór działki.** Wyszukiwanie po adresie, numerze z obrębem, identyfikatorze i na mapie; granice, powierzchnia, obwód, wymiary.
+- **Faza 2: konto i zadania.** Rejestracja, logowanie, reset i zmiana hasła, usunięcie konta; raporty z kolejki z postępem na żywo; historia i limit; Row Level Security.
 
 ## Current phase
 
-Następna: **faza 2, konto i zadania.**
+Następna: **faza 3, źródła krajowe.**
 
 ## Test evidence
 
-| Sprawdzenie, faza 1 | Wynik lokalny 2026-12-28 |
+| Sprawdzenie, faza 2 | Wynik lokalny 2026-12-31 |
 |---|---|
-| API: Ruff, mypy, pytest | bez błędów, 46 testów; 2 testy migracji uruchamia CI |
-| Web: ESLint, TypeScript, Vitest, build | bez błędów |
-| E2E na nagranych odpowiedziach (komputer i 360 px) | 18 z 18, w tym automatyczne reguły WCAG |
-| Prawdziwe rejestry | „Zagórz 278/2” i „Sanok, Rynek 1” otwierają działki |
-| Trzy gminy pilotażowe | pole z geometrii zgodne z nagraniami ULDK; bez porównania z wypisem z ewidencji |
+| API: Ruff, mypy, pytest z PostgreSQL 17 | bez błędów; 64 testy, test PostGIS uruchamia CI |
+| Izolacja dwóch użytkowników | w API (404) i w samej bazie (0 wierszy) |
+| Zabity i zatrzymany worker | zadanie dokończone, gotowy krok niepowtórzony |
+| Podwójne zlecenie | zwraca istniejący raport |
+| E2E z prawdziwym GoTrue (komputer i 360 px) | przechodzą, w tym automatyczne reguły WCAG; restart workera sprawdza CI |
+| Prawdziwy ULDK | raport działki 181707_4.0003.278/2 gotowy w ok. 1 s |
 
 ## Decisions
 
 - Pole i obwód liczone na elipsoidzie GRS80, bo EPSG:2180 zniekształca długości do ok. 0,1%.
 - Komponenty napisane bez shadcn/ui; wejdzie z pierwszym złożonym elementem, np. oknem dialogowym.
-- Po „To ta działka” strona informuje, że raport jest w budowie. Logowanie dochodzi w fazie 2.
+- Lokalnie działa GoTrue, ten sam serwer co w Supabase Auth. Tokeny są tylko w ciasteczkach httpOnly.
+- API pyta serwer logowania o każdą sesję, więc wylogowanie działa od razu.
+- Tabele są w schemacie `app`, bo `public` Supabase wystawia przez REST.
+- Limit: 10 raportów na 30 dni. Nieudany raport się nie liczy, usunięty tak.
+- Raport zapisuje na razie jeden krok: dane działki z ULDK.
 
 ## Blockers
 
-Brak dla prac lokalnych. Faza 2 potrzebuje projektu Supabase dopiero do wdrożenia.
+Brak dla prac lokalnych. Wdrożenie potrzebuje projektu Supabase.
 
 ## Known gaps
 
 - Publiczne wyszukiwanie nie ma limitu zapytań. Dodać przed udostępnieniem strony.
 - Odpowiedzi ULDK i UUG nie są zapisywane w cache.
+- Limity prób logowania w GoTrue widzą adres serwera Next, a nie użytkownika. Rozwiązać przed udostępnieniem strony.
+- Limit raportów można obejść, zakładając nowe konto.
+- W Supabase trzeba ustawić szablony wiadomości z `apps/web/public/email`, wyłączyć dziennik audytu w bazie (zawiera e-maile) i sprawdzić, czy użytkownik bazy może usuwać z `auth.users`.
+- Zmiany adresu e-mail nie ma w ustawieniach.
 
 ## Remaining phases
 
-Fazy 2–9 z `implementation-plan.md`.
+Fazy 3–9 z `implementation-plan.md`.

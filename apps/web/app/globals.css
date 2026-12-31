@@ -39,3 +39,7 @@ body {
 @utility button-secondary {
   @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-control bg-surface px-5 font-semibold text-accent hover:border-accent;
 }
+
+@utility button-danger {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-foreground bg-foreground px-5 font-semibold text-surface hover:bg-surface hover:text-foreground disabled:cursor-default disabled:opacity-60;
+}

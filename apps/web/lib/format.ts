@@ -15,3 +15,6 @@ export function formatArea(squareMetres: number): string {
 export const formatLength = (metres: number) => `${tenth.format(metres)} m`;
 
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
+
+/** Numer działki z identyfikatora, np. „278/2” z „181707_4.0003.278/2”. */
+export const parcelNumber = (id: string) => id.split(".").slice(2).join(".") || id;

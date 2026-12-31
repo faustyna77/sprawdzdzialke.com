@@ -8,9 +8,9 @@ from fastapi import Depends, FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
-from geoai import parcels
+from geoai import account, parcels, reports
 from geoai.db import get_engine
 from geoai.sources.http import TIMEOUT, SourceError
 
@@ -37,11 +37,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="GeoAI Property Intelligence API", version="0.1.0", lifespan=lifespan)
 app.include_router(parcels.router)
+app.include_router(reports.router)
+app.include_router(account.router)
 
 
 @app.exception_handler(SourceError)
 async def source_unavailable(_request: Request, _error: SourceError) -> JSONResponse:
     return JSONResponse({"detail": "source_unavailable"}, status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+@app.exception_handler(OperationalError)
+async def database_unavailable(_request: Request, error: OperationalError) -> JSONResponse:
+    logger.error("Baza danych nie odpowiada: %s", type(error.orig).__name__)
+    return JSONResponse({"detail": "database_unavailable"}, status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 @app.get("/health/live")

@@ -2,7 +2,7 @@
 project_id: geoai-property-intelligence
 input: context/projects/geoai-property-intelligence/workflow-input.md
 scope: through-verify
-updated: 2026-12-28
+updated: 2026-12-31
 ---
 
 | Etap | Artefakt | Wynik |
@@ -15,7 +15,7 @@ updated: 2026-12-28
 | stack | `technical-foundation.md` | ukończony; hosting produkcyjny otwarty |
 | plan | `implementation-plan.md` | ukończony |
 | bootstrap | `bootstrap.md` | ukończony |
-| implement, fazy 0–1 | `progress.md` | ukończone |
+| implement, fazy 0–2 | `progress.md` | ukończone |
 
 ## Zmiany względem wywiadu
 

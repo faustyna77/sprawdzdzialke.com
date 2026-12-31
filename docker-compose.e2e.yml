@@ -7,9 +7,15 @@ services:
       - ./infra/e2e:/fake:ro
       - ./apps/api/tests/recordings:/recordings:ro
 
-  api:
+  api: &fake
     environment:
       ULDK_URL: http://fake-gugik:8000/
       UUG_URL: http://fake-gugik:8000/
     depends_on:
       fake-gugik: { condition: service_started }
+
+  worker: *fake
+
+  auth:
+    environment:
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 1000

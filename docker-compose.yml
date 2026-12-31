@@ -5,6 +5,7 @@ x-api: &api
   image: geoai-api
   environment:
     DATABASE_URL: postgresql+psycopg://geoai:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/geoai
+    AUTH_URL: http://auth:9999
 
 services:
   db:
@@ -29,11 +30,58 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
+  # Ten sam serwer, na którym działa Supabase Auth.
+  auth:
+    image: supabase/gotrue:v2.201.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      PORT: 9999
+      GOTRUE_DB_DRIVER: postgres
+      DATABASE_URL: postgres://geoai:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/geoai?search_path=auth
+      API_EXTERNAL_URL: http://auth:9999
+      GOTRUE_SITE_URL: &app-url ${APP_URL:-http://localhost:3200}
+      GOTRUE_URI_ALLOW_LIST: ${APP_URL:-http://localhost:3200}/**
+      GOTRUE_JWT_SECRET: ${AUTH_JWT_SECRET:-local-dev-only-secret-at-least-32-chars}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_PASSWORD_MIN_LENGTH: 10
+      # Dziennik zawiera adresy e-mail, które zostałyby po usunięciu konta.
+      GOTRUE_AUDIT_LOG_DISABLE_POSTGRES: "true"
+      GOTRUE_SMTP_HOST: mail
+      GOTRUE_SMTP_PORT: 1025
+      GOTRUE_SMTP_ADMIN_EMAIL: konto@example.test
+      GOTRUE_SMTP_SENDER_NAME: Sprawdzanie działek
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Potwierdź adres e-mail
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Ustaw nowe hasło
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://web:3000/email/potwierdzenie.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://web:3000/email/nowe-haslo.html
+    depends_on:
+      db: { condition: service_healthy }
+      mail: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9999/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # Skrzynka, do której lokalnie trafiają wszystkie wiadomości.
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:${MAIL_PORT:-8325}:8025"]
+
+  worker:
+    <<: *api
+    command: ["python", "-m", "geoai.worker"]
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   api:
     <<: *api
     ports: ["127.0.0.1:${API_PORT:-8200}:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      auth: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
       interval: 5s
@@ -45,6 +93,8 @@ services:
     image: geoai-web
     environment:
       API_URL: http://api:8000
+      AUTH_URL: http://auth:9999
+      APP_URL: *app-url
     ports: ["127.0.0.1:${WEB_PORT:-3200}:3000"]
     depends_on:
       api: { condition: service_healthy }

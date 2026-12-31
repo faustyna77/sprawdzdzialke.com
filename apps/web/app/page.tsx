@@ -27,7 +27,7 @@ export default function HomePage() {
           <h2 className="text-xl font-semibold">Co powstaje</h2>
           <p className="mt-2 text-muted">
             Raport o planie miejscowym i ogólnym, powodziach, osuwiskach, ochronie przyrody,
-            sieciach i dojeździe. Dziś działa wyszukiwanie i pomiar działki.
+            sieciach i dojeździe. Dziś działa wyszukiwanie, pomiar i zapis działki na koncie.
           </p>
         </section>
         <section>
