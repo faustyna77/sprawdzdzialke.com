@@ -8,7 +8,7 @@ updated: 2026-12-31
 
 - **Faza 0: szkielet.** CI zielone: https://github.com/faustyna77/sprawdzdzialke.com/actions/runs/52216008814
 - **Faza 1: wybór działki.** Wyszukiwanie po adresie, numerze z obrębem, identyfikatorze i na mapie; granice, powierzchnia, obwód, wymiary.
-- **Faza 2: konto i zadania.** Rejestracja, logowanie, reset i zmiana hasła, usunięcie konta; raporty z kolejki z postępem na żywo; historia i limit; Row Level Security.
+- **Faza 2: konto i zadania.** Rejestracja, logowanie, reset i zmiana hasła, usunięcie konta; raporty z kolejki z postępem na żywo; historia i limit; Row Level Security. CI zielone: https://github.com/faustyna77/sprawdzdzialke.com/actions/runs/53012018057
 
 ## Current phase
 
@@ -18,11 +18,11 @@ Następna: **faza 3, źródła krajowe.**
 
 | Sprawdzenie, faza 2 | Wynik lokalny 2026-12-31 |
 |---|---|
-| API: Ruff, mypy, pytest z PostgreSQL 17 | bez błędów; 64 testy, test PostGIS uruchamia CI |
+| API: Ruff, mypy, pytest z PostgreSQL 17 | bez błędów; komplet testów, w tym PostGIS, przeszedł w CI |
 | Izolacja dwóch użytkowników | w API (404) i w samej bazie (0 wierszy) |
 | Zabity i zatrzymany worker | zadanie dokończone, gotowy krok niepowtórzony |
 | Podwójne zlecenie | zwraca istniejący raport |
-| E2E z prawdziwym GoTrue (komputer i 360 px) | przechodzą, w tym automatyczne reguły WCAG; restart workera sprawdza CI |
+| E2E z prawdziwym GoTrue (komputer i 360 px) | przechodzą, w tym automatyczne reguły WCAG; restart workera w CI |
 | Prawdziwy ULDK | raport działki 181707_4.0003.278/2 gotowy w ok. 1 s |
 
 ## Decisions
