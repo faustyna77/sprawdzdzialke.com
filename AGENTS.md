@@ -24,6 +24,14 @@ uv run pytest
 uv run alembic revision -m "opis"   # nowa migracja
 ```
 
+Mapa topograficzna BDOT10k wymaga importu powiatów (kody TERYT). Bez niego powódź nie dostanie oceny `GREEN`. Paczka ma do ok. 100 MB, a GUGiK wysyła ją wolno:
+
+```bash
+docker compose run --rm worker python -m geoai.sources.bdot 1817 1863
+```
+
+Nowe źródło ryzyka to adapter w `geoai/sources` (fakty i stan pokrycia), wpis w `SOURCES` w `worker.py` i reguła w `rules.py`. Ocenę wydaje tylko reguła.
+
 Testy z bazą wymagają osobnej bazy, bo cofają migracje:
 
 ```bash
@@ -49,7 +57,7 @@ npx playwright install --with-deps chromium-headless-shell
 npm run test:e2e
 ```
 
-Nowe nagrania zapisuj w `apps/api/tests/recordings` dokładnie tak, jak zwróciła je usługa.
+Nowe nagrania zapisuj w `apps/api/tests/recordings` dokładnie tak, jak zwróciła je usługa; większe niż 50 KB spakuj gzipem.
 
 ## Git
 

@@ -76,10 +76,19 @@ test("wybrana działka przechodzi przez założenie konta aż do raportu", async
   await page.getByLabel("Jaki dom planujesz?").fill("parterowy, 120 m²");
   await page.getByRole("button", { name: "Wygeneruj raport" }).click();
 
-  await expect(page.getByRole("heading", { name: "Dane zebrane" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Raport gotowy" })).toBeVisible();
   await expect(page.getByText("1001 m²")).toBeVisible();
   await expect(page.getByText("parterowy, 120 m²")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Ryzyk jeszcze nie sprawdzamy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Oceny ryzyka" })).toBeVisible();
+  const flood = page.getByRole("article").filter({ hasText: "Powódź" });
+  await expect(flood.getByText("Wymaga sprawdzenia")).toBeVisible();
+  await expect(flood.getByText(/raz na 500 lat\): 48% działki/)).toBeVisible();
+  await flood.getByText("Źródła i niepewność").click();
+  await expect(flood.getByText(/Stan danych: 6 września 2022/)).toBeVisible();
+  // Źródło, które odpowiedziało błędem, nie może wyglądać jak brak zagrożenia.
+  const utilities = page.getByRole("article").filter({ hasText: "Media" });
+  await expect(utilities.getByText("Brak danych", { exact: true })).toBeVisible();
+  await expect(page.getByText("Niedostępne")).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Moje działki", exact: true }).click();
@@ -97,7 +106,7 @@ test("tokeny są niedostępne dla skryptów, a cudzy raport nie istnieje", async
 }) => {
   await signUp(page);
   await orderReport(page);
-  await expect(page.getByRole("heading", { name: "Dane zebrane" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Raport gotowy" })).toBeVisible();
   expect(await page.evaluate(() => document.cookie)).toBe("");
   const cookies = await page.context().cookies();
   expect(cookies.filter(({ httpOnly }) => !httpOnly)).toEqual([]);
@@ -183,7 +192,7 @@ test("raport czeka na workera i kończy się bez odświeżania strony", async ({
   } finally {
     worker("start");
   }
-  await expect(page.getByRole("heading", { name: "Dane zebrane" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Raport gotowy" })).toBeVisible({
     timeout: 20_000,
   });
 });

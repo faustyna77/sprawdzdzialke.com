@@ -11,6 +11,12 @@ services:
     environment:
       ULDK_URL: http://fake-gugik:8000/
       UUG_URL: http://fake-gugik:8000/
+      GDOS_URL: http://fake-gugik:8000/gdos
+      ISOK_URL: http://fake-gugik:8000/isok
+      SOPO_URL: http://fake-gugik:8000/sopo
+      NMT_URL: http://fake-gugik:8000/nmt
+      KIUT_URL: http://fake-gugik:8000/kiut
+      OVERPASS_URL: http://fake-gugik:8000/overpass
     depends_on:
       fake-gugik: { condition: service_started }
 

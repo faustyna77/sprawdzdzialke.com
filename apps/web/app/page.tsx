@@ -24,10 +24,10 @@ export default function HomePage() {
 
       <div className="mt-16 grid gap-10 border-t border-line pt-8 md:grid-cols-2">
         <section>
-          <h2 className="text-xl font-semibold">Co powstaje</h2>
+          <h2 className="text-xl font-semibold">Co sprawdzamy</h2>
           <p className="mt-2 text-muted">
-            Raport o planie miejscowym i ogólnym, powodziach, osuwiskach, ochronie przyrody,
-            sieciach i dojeździe. Dziś działa wyszukiwanie, pomiar i zapis działki na koncie.
+            Powodzie, osuwiska, ochronę przyrody, nachylenie terenu, drogi, media i linie
+            energetyczne. Plan miejscowy i ogólny dodamy w kolejnej wersji.
           </p>
         </section>
         <section>

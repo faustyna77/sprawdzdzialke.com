@@ -7,17 +7,24 @@ import logging
 import signal
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Any
 
 import httpx2
+from pydantic import TypeAdapter
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from geoai import jobs
+from geoai import gis, jobs
 from geoai.config import Settings, get_settings
 from geoai.db import get_engine
+from geoai.gis import ParcelGeometry
 from geoai.jobs import Job
-from geoai.parcels import describe
+from geoai.parcels import Parcel, describe
+from geoai.rules import Evidence, Risk, assess
+from geoai.sources import bdot, gdos, isok, kiut, nmt, osm, sopo
+from geoai.sources.base import SourceResult
 from geoai.sources.http import TIMEOUT, SourceError
+from geoai.sources.topo import TopoFacts
 from geoai.sources.uldk import UldkClient
 
 logger = logging.getLogger(__name__)
@@ -26,6 +33,7 @@ IDLE_S = 1.0
 DATABASE_RETRY_S = 5.0
 # Krócej niż dzierżawa, żeby nikt nie przejął zadania, które jeszcze trwa.
 JOB_TIMEOUT_S = jobs.LEASE_S - 30
+SOURCE_TIMEOUT_S = 90
 
 
 class ReportError(Exception):
@@ -39,37 +47,58 @@ class Context:
     settings: Settings
 
 
-async def fetch_parcel(context: Context, parcel_id: str) -> str:
+async def fetch_parcel(context: Context, parcel_id: str) -> Parcel:
     record = await UldkClient(context.http, context.settings.uldk_url).by_id(parcel_id)
     if record is None:
         raise ReportError("parcel_not_found")
-    return describe(record).model_dump_json()
+    return describe(record)
 
 
-# Bez geometrii działki raport nie powstanie, więc jej brak kończy całe zadanie.
-# Źródła ryzyk (faza 3) będą zamiast tego dostawać stan „unavailable” i ocenę UNKNOWN.
-STEPS: dict[str, Callable[[Context, str], Awaitable[str]]] = {"parcel": fetch_parcel}
+@dataclass(frozen=True)
+class Site:
+    parcel_id: str
+    geometry: ParcelGeometry
+    """EPSG:2180"""
 
 
-def _start(engine: Engine, job: Job) -> tuple[str, list[str]]:
-    """Zwraca identyfikator działki i kroki, których nie zrobiła poprzednia próba."""
+async def _bdot(context: Context, site: Site) -> SourceResult[TopoFacts]:
+    return await asyncio.to_thread(bdot.surroundings, context.engine, site.parcel_id, site.geometry)
+
+
+# Nazwa kroku jest też nazwą pola w Evidence.
+SOURCES: dict[str, Callable[[Context, Site], Awaitable[SourceResult[Any]]]] = {
+    "flood": lambda c, site: isok.flood(c.http, c.settings.isok_url, site.geometry),
+    "nature": lambda c, site: gdos.nature(c.http, c.settings.gdos_url, site.geometry),
+    "landslide": lambda c, site: sopo.landslides(c.http, c.settings.sopo_url, site.geometry),
+    "terrain": lambda c, site: nmt.terrain(c.http, c.settings.nmt_url, site.geometry),
+    "utilities": lambda c, site: kiut.utilities(c.http, c.settings.kiut_url, site.geometry),
+    "bdot": _bdot,
+    "osm": lambda c, site: osm.surroundings(c.http, c.settings.overpass_url, site.geometry),
+}
+STEPS = ("parcel", *SOURCES, "assessment")
+_RISKS = TypeAdapter(list[Risk])
+EVIDENCE = TypeAdapter(Evidence)
+
+
+def _start(engine: Engine, job: Job) -> tuple[str, list[str], dict[str, Any]]:
+    """Identyfikator działki, kroki do zrobienia i wyniki poprzedniej, przerwanej próby."""
     with jobs.owned(engine, job) as connection:
-        parcel_id: str = connection.execute(
+        row = connection.execute(
             text("""
                 UPDATE app.reports r SET status = 'running'
                 FROM app.parcels p WHERE r.id = :id AND p.id = r.parcel_ref
-                RETURNING p.parcel_id
+                RETURNING p.parcel_id, r.result
             """),
             {"id": job.report_id},
-        ).scalar_one()
+        ).one()
         steps = connection.scalars(
             text("""
                 SELECT name FROM app.report_steps
-                WHERE report_id = :id AND status <> 'done' ORDER BY position
+                WHERE report_id = :id AND status IN ('pending', 'running') ORDER BY position
             """),
             {"id": job.report_id},
         ).all()
-    return parcel_id, list(steps)
+    return row.parcel_id, list(steps), row.result
 
 
 def _set_step(engine: Engine, job: Job, step: str, status: str, result: str | None = None) -> None:
@@ -103,12 +132,57 @@ def _set_step(engine: Engine, job: Job, step: str, status: str, result: str | No
             )
 
 
+async def _query(context: Context, job: Job, site: Site, step: str) -> SourceResult[Any]:
+    """Jedno źródło. Jego awaria jest wynikiem, nie końcem raportu."""
+    _set_step(context.engine, job, step, "running")
+    try:
+        async with asyncio.timeout(SOURCE_TIMEOUT_S):
+            result = await SOURCES[step](context, site)
+    except (SourceError, TimeoutError) as error:
+        logger.warning("Krok %s bez danych: %s", step, error or "przekroczony czas")
+        result = SourceResult[Any](state="error")
+    except (jobs.LeaseLost, SQLAlchemyError):
+        raise
+    except Exception:
+        # Błąd w naszym kodzie też nie może udawać braku zagrożenia.
+        logger.exception("Błąd kroku %s", step)
+        result = SourceResult[Any](state="error")
+    status = {"error": "unavailable", "no_coverage": "no_coverage"}.get(result.state, "done")
+    _set_step(context.engine, job, step, status, result.model_dump_json())
+    return result
+
+
+async def _run_sources(
+    context: Context, job: Job, site: Site, steps: list[str]
+) -> dict[str, SourceResult[Any]]:
+    tasks = [asyncio.create_task(_query(context, job, site, step)) for step in steps]
+    try:
+        results = await asyncio.gather(*tasks)
+    finally:
+        # Po utracie zadania pozostałe źródła nie mają już dla kogo pracować.
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    return dict(zip(steps, results, strict=True))
+
+
 async def _run_steps(context: Context, job: Job) -> None:
-    parcel_id, steps = _start(context.engine, job)
-    for step in steps:
-        _set_step(context.engine, job, step, "running")
-        result = await STEPS[step](context, parcel_id)
-        _set_step(context.engine, job, step, "done", result)
+    parcel_id, pending, saved = _start(context.engine, job)
+    if "parcel" in pending:
+        _set_step(context.engine, job, "parcel", "running")
+        parcel = await fetch_parcel(context, parcel_id)
+        _set_step(context.engine, job, "parcel", "done", parcel.model_dump_json())
+    else:
+        parcel = Parcel.model_validate(saved["parcel"])
+    if "assessment" not in pending:
+        return
+
+    site = Site(parcel_id, gis.parcel_from_geojson(parcel.geometry))
+    fresh = await _run_sources(context, job, site, [step for step in SOURCES if step in pending])
+    _set_step(context.engine, job, "assessment", "running")
+    facts = {step: (fresh[step].model_dump() if step in fresh else saved[step]) for step in SOURCES}
+    risks = assess(EVIDENCE.validate_python(facts))
+    _set_step(context.engine, job, "assessment", "done", _RISKS.dump_json(risks).decode())
 
 
 async def process(context: Context, job: Job) -> None:

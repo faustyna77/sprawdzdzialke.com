@@ -36,6 +36,26 @@ export type SearchResults = {
 
 export type ReportStatus = "queued" | "running" | "done" | "failed";
 
+export type Rating = "green" | "yellow" | "red" | "unknown";
+
+export type Risk = {
+  id: string;
+  title: string;
+  rating: Rating;
+  summary: string;
+  details: string[];
+  uncertainty: string;
+  next_step: string | null;
+  sources: {
+    name: string;
+    url: string;
+    licence: string;
+    state: "ok" | "empty_covered" | "no_coverage" | "error";
+    fetched_at: string;
+    data_date: string | null;
+  }[];
+};
+
 export type Report = {
   id: string;
   parcel_id: string;
@@ -45,8 +65,12 @@ export type Report = {
   error: string | null;
   created_at: string;
   finished_at: string | null;
-  steps: { name: string; status: "pending" | "running" | "done" | "unavailable" }[];
-  result: { parcel: Parcel | null };
+  steps: { name: string; status: "pending" | "running" | "done" | "no_coverage" | "unavailable" }[];
+  result: {
+    parcel: Parcel | null;
+    /** Puste w trakcie analizy i w raportach sprzed wprowadzenia ocen. */
+    assessment: Risk[] | null;
+  };
 };
 
 export type SavedParcel = {

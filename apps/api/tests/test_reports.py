@@ -1,10 +1,10 @@
 import asyncio
 import json
 from collections.abc import Callable, Iterator
-from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+import conftest
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
@@ -15,11 +15,10 @@ from geoai.config import Settings, get_settings
 from geoai.db import user_transaction
 from geoai.main import app
 from geoai.sources import http
-from geoai.worker import Context, process, work
+from geoai.worker import SOURCES, STEPS, Context, process, work
 
 pytestmark = pytest.mark.integration
 
-RECORDINGS = Path(__file__).parent / "recordings"
 SANOK, ZAGORZ = "181701_1.0001.1473", "181707_4.0003.278/2"
 ANNA, OLGA = UUID(int=1), UUID(int=2)
 USERS = {"anna": ANNA, "olga": OLGA}
@@ -28,7 +27,7 @@ PASSWORD = "dobre-haslo"  # noqa: S105
 
 
 def recording(name: str) -> httpx2.Response:
-    return httpx2.Response(200, text=(RECORDINGS / name).read_text(encoding="utf-8"))
+    return httpx2.Response(200, content=conftest.recording(name))
 
 
 class Services:
@@ -38,11 +37,16 @@ class Services:
         self.uldk: Callable[[], httpx2.Response] = lambda: recording("uldk_sanok.txt")
         self.uldk_requests = 0
         self.auth_status = 200
+        self.down: set[str] = set()
 
     async def __call__(self, request: httpx2.Request) -> httpx2.Response:
         if request.url.host == "uldk.test":
             self.uldk_requests += 1
             return self.uldk()
+        if request.url.host != "auth.test":
+            if request.url.host in self.down:
+                raise httpx2.ConnectTimeout("timeout")
+            return conftest.source_reply(request)
         if self.auth_status != 200:
             return httpx2.Response(self.auth_status)
         if request.url.path == "/token":
@@ -112,16 +116,22 @@ def timeout() -> httpx2.Response:
 def test_report_is_created_processed_and_listed(client: TestClient, context: Context) -> None:
     report_id = create(client)
     queued = read(client, report_id)
-    assert (queued["status"], queued["steps"]) == (
-        "queued",
-        [{"name": "parcel", "status": "pending"}],
-    )
+    assert queued["status"] == "queued"
+    assert queued["steps"] == [{"name": name, "status": "pending"} for name in STEPS]
 
     run_next(context)
 
     done = read(client, report_id)
     assert done["status"] == "done"
-    assert done["steps"] == [{"name": "parcel", "status": "done"}]
+    statuses = {step["name"]: step["status"] for step in done["steps"]}
+    assert statuses == dict.fromkeys(STEPS, "done") | {
+        "utilities": "unavailable",
+        "bdot": "no_coverage",
+        "osm": "no_coverage",
+    }
+    assert {risk["id"] for risk in done["result"]["assessment"]} == {
+        "flood", "nature", "landslide", "road", "lines", "slope", "utilities"
+    }  # fmt: skip
     assert done["result"]["parcel"]["area_m2"] == 112.5
     [saved] = client.get("/saved-parcels", headers=as_user("anna")).json()
     assert saved["parcel"]["number"] == "1473"
@@ -161,7 +171,9 @@ def test_database_itself_isolates_users(client: TestClient, context: Context) ->
                 connection.execute(text(f"SELECT count(*) FROM app.{table}")).scalar_one()  # noqa: S608
                 for table in tables
             ]
-        assert counts == [expected] * len(tables)
+        assert counts == [
+            expected * (len(STEPS) if table == "report_steps" else 1) for table in tables
+        ]
 
     with context.engine.begin() as connection:
         connection.execute(text("SET LOCAL ROLE geoai_app"))
@@ -298,6 +310,59 @@ def test_finished_step_is_not_repeated(
     assert services.uldk_requests == 1
 
 
+def test_failed_sources_become_unknown_and_do_not_stop_the_report(
+    client: TestClient, context: Context, services: Services
+) -> None:
+    services.down = {"sdi.gdos.gov.pl", "wody.isok.gov.pl"}
+    report_id = create(client)
+    run_next(context)
+
+    report = read(client, report_id)
+
+    assert report["status"] == "done"
+    statuses = {step["name"]: step["status"] for step in report["steps"]}
+    assert (statuses["nature"], statuses["flood"]) == ("unavailable", "unavailable")
+    ratings = {risk["id"]: risk["rating"] for risk in report["result"]["assessment"]}
+    assert (ratings["nature"], ratings["flood"]) == ("unknown", "unknown")
+    assert ratings["slope"] == "green"
+
+
+def test_error_in_our_code_is_unknown_too(
+    client: TestClient, context: Context, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(*_: object) -> Any:
+        raise ZeroDivisionError
+
+    monkeypatch.setitem(SOURCES, "terrain", broken)
+    report_id = create(client)
+    run_next(context)
+
+    ratings = {r["id"]: r["rating"] for r in read(client, report_id)["result"]["assessment"]}
+    assert ratings["slope"] == "unknown"
+
+
+def test_resumed_report_keeps_answers_collected_before_the_crash(
+    client: TestClient, context: Context, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def lost(*_: object) -> Any:
+        # Inne źródła zdążą odpowiedzieć, zanim worker straci zadanie.
+        await asyncio.sleep(1)
+        raise jobs.LeaseLost
+
+    services.uldk = lambda: recording("uldk_zagorz.txt")
+    report_id = create(client, ZAGORZ)
+    with monkeypatch.context() as patch, pytest.raises(jobs.LeaseLost):
+        patch.setitem(SOURCES, "terrain", lost)
+        run_next(context)
+    expire_lease(context.engine)
+    # Po wznowieniu te źródła milczą, więc wynik może pochodzić tylko z pierwszej próby.
+    services.down = {"sdi.gdos.gov.pl", "wody.isok.gov.pl"}
+    run_next(context)
+
+    ratings = {r["id"]: r["rating"] for r in read(client, report_id)["result"]["assessment"]}
+    assert (ratings["nature"], ratings["flood"]) == ("green", "yellow")
+
+
 def test_stopped_worker_gives_the_job_back(
     client: TestClient, context: Context, services: Services
 ) -> None:
@@ -394,5 +459,5 @@ def test_account_deletion_requires_password_and_removes_everything(
     with context.engine.connect() as connection:
         for table in ("parcels", "reports", "report_steps", "jobs", "report_usage"):
             owners = connection.scalars(text(f"SELECT user_id FROM app.{table}")).all()  # noqa: S608
-            assert owners == [OLGA]
+            assert set(owners) == {OLGA}
         assert connection.scalars(text("SELECT id FROM auth.users")).all() == [OLGA]

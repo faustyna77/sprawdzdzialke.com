@@ -19,6 +19,7 @@ from geoai.auth import CurrentUser
 from geoai.config import Settings, get_settings
 from geoai.db import get_engine, user_transaction
 from geoai.parcels import Parcel
+from geoai.rules import Risk
 from geoai.sources import uldk
 from geoai.worker import STEPS
 
@@ -47,11 +48,13 @@ class ReportId(BaseModel):
 
 class Step(BaseModel):
     name: str
-    status: Literal["pending", "running", "done", "unavailable"]
+    status: Literal["pending", "running", "done", "no_coverage", "unavailable"]
 
 
 class Result(BaseModel):
     parcel: Parcel | None = None
+    assessment: list[Risk] | None = None
+    """Puste, dopóki trwa analiza, i w raportach sprzed wprowadzenia ocen."""
 
 
 class Report(BaseModel):

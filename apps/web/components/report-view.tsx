@@ -19,21 +19,33 @@ import { withNext } from "@/lib/paths";
 import { ErrorNote } from "./account-forms";
 import { ConfirmButton } from "./confirm-button";
 import { ParcelFacts } from "./parcel-facts";
+import { RiskList } from "./risk-list";
 
 const RECONNECT_MS = 5_000;
 
-const STEP_NAMES: Record<string, string> = { parcel: "Dane działki, ULDK GUGiK" };
+const STEP_NAMES: Record<string, string> = {
+  parcel: "Dane działki, GUGiK",
+  flood: "Mapy powodziowe, Wody Polskie",
+  nature: "Ochrona przyrody, GDOŚ",
+  landslide: "Osuwiska, PIG-PIB",
+  terrain: "Ukształtowanie terenu, GUGiK",
+  utilities: "Sieci uzbrojenia, GUGiK",
+  bdot: "Mapa topograficzna, GUGiK",
+  osm: "OpenStreetMap",
+  assessment: "Ocena ryzyk",
+};
 const STEP_STATUS = {
   pending: "Czeka",
   running: "Pobieramy",
   done: "Gotowe",
+  no_coverage: "Brak danych dla tego miejsca",
   unavailable: "Niedostępne",
 } as const;
 
 const HEADLINES = {
   queued: "Raport czeka w kolejce",
   running: "Zbieramy dane",
-  done: "Dane zebrane",
+  done: "Raport gotowy",
   failed: "Raport nie powstał",
 } as const;
 
@@ -130,7 +142,7 @@ export function ReportView({ id }: { id: string }) {
     );
   }
 
-  const { parcel } = report.result;
+  const { parcel, assessment } = report.result;
   return (
     <>
       <h1 className="text-3xl font-semibold">Działka {parcelNumber(report.parcel_id)}</h1>
@@ -149,14 +161,7 @@ export function ReportView({ id }: { id: string }) {
         {report.status === "failed" && (
           <p className="mt-2">{FAILURES[report.error ?? ""] ?? OTHER_FAILURE}</p>
         )}
-        <ul className="mt-4 divide-y divide-line border-y border-line">
-          {report.steps.map((step) => (
-            <li key={step.name} className="flex justify-between gap-4 py-2">
-              <span>{STEP_NAMES[step.name] ?? step.name}</span>
-              <span className="font-semibold">{STEP_STATUS[step.status]}</span>
-            </li>
-          ))}
-        </ul>
+        {report.status !== "done" && <Steps report={report} />}
         {report.status === "failed" && report.error !== "parcel_not_found" && (
           <div className="mt-4 space-y-3">
             {retryError && <ErrorNote>{retryError}</ErrorNote>}
@@ -188,19 +193,26 @@ export function ReportView({ id }: { id: string }) {
         )}
       </section>
 
+      {assessment && <RiskList risks={assessment} />}
       {parcel && (
-        <section className="mt-8">
+        <section className="mt-10">
           <h2 className="text-xl font-semibold">Działka w rejestrze</h2>
           <ParcelFacts parcel={parcel} />
         </section>
       )}
-      {report.status === "done" && (
+      {report.status === "done" && !assessment && (
         <section className="mt-8 rounded-md border border-line bg-surface p-4">
-          <h2 className="font-semibold">Ryzyk jeszcze nie sprawdzamy</h2>
+          <h2 className="font-semibold">Ten raport nie zawiera ocen ryzyka</h2>
           <p className="mt-1">
-            Ta wersja zapisuje tylko dane działki. Nie wynika z niej, że działka jest wolna od
-            ograniczeń.
+            Powstał w starszej wersji serwisu. Nie wynika z niego, że działka jest wolna od
+            ograniczeń. Zleć nowy raport.
           </p>
+        </section>
+      )}
+      {report.status === "done" && (
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold">Kompletność danych</h2>
+          <Steps report={report} />
         </section>
       )}
       {report.planned_house && (
@@ -236,5 +248,18 @@ export function ReportView({ id }: { id: string }) {
         </ConfirmButton>
       </div>
     </>
+  );
+}
+
+function Steps({ report }: { report: Report }) {
+  return (
+    <ul className="mt-4 divide-y divide-line border-y border-line">
+      {report.steps.map((step) => (
+        <li key={step.name} className="flex justify-between gap-4 py-2">
+          <span>{STEP_NAMES[step.name] ?? step.name}</span>
+          <span className="text-right font-semibold">{STEP_STATUS[step.status]}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

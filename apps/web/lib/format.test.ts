@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { formatArea, formatDateTime, formatLength } from "./format";
+import { formatArea, formatDate, formatDateTime, formatLength } from "./format";
 
 const plain = (text: string) => text.replace(/\s/g, " ");
 
@@ -15,4 +15,8 @@ it("zaokrągla długości do 10 cm", () => {
 
 it("pokazuje czas polski niezależnie od strefy serwera", () => {
   expect(formatDateTime("2026-12-28T10:00:00Z")).toContain("11:00");
+});
+
+it("pokazuje datę danych bez przesunięcia o dzień", () => {
+  expect(formatDate("2022-09-06")).toBe("6 września 2022");
 });
