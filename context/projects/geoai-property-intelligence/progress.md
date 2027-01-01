@@ -19,7 +19,7 @@ Następna: **faza 4, planowanie przestrzenne.**
 
 | Sprawdzenie, faza 3 | Wynik lokalny 2027-01-01 |
 |---|---|
-| API: Ruff, mypy, pytest z PostGIS | bez błędów, 136 testów |
+| API: Ruff, mypy, pytest z PostGIS | bez błędów, 137 testów |
 | Każde źródło: wynik, pusto, brak pokrycia, błąd z HTTP 200, timeout | żaden błąd ani brak pokrycia nie daje GREEN |
 | Web: ESLint, TypeScript, Vitest | bez błędów, 50 testów |
 | E2E na pełnym stosie Dockera (komputer i 360 px) | przechodzą, w tym restart workera i reguły WCAG |

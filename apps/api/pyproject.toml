@@ -9,9 +9,9 @@ dependencies = [
     "fastapi>=0.169,<1",
     "httpx2>=2.18.2",
     "numpy>=2.5.5",
-    "pillow>=12",
     "psycopg[binary]>=3.3,<4",
     "pydantic-settings>=2.16,<3",
+    "pypng>=0.20220715",
     "pyproj>=3.8.0",
     "shapely>=2.2.0",
     "sqlalchemy>=2.1,<3",
@@ -48,6 +48,10 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.mypy]
 strict = true
 files = ["src", "tests", "migrations"]
+
+[[tool.mypy.overrides]]
+module = "png"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

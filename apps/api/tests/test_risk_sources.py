@@ -9,9 +9,9 @@ from datetime import date
 from typing import Any
 
 import httpx2
+import png
 import pytest
 from conftest import recording
-from PIL import Image
 from shapely.geometry import Polygon, box, shape
 from sqlalchemy import Engine
 
@@ -266,10 +266,18 @@ def test_kiut_blank_picture_confirms_nothing() -> None:
     def reply(request: httpx2.Request) -> httpx2.Response:
         size = int(request.url.params["width"])
         file = io.BytesIO()
-        Image.new("RGBA", (size, size), (255, 255, 255, 0)).save(file, "PNG")
+        row = bytes((255, 255, 255, 0)) * size
+        png.Writer(size, size, greyscale=False, alpha=True).write(file, [row] * size)
         return httpx2.Response(200, content=file.getvalue())
 
     assert ask(kiut.utilities, parcel("zagorz"), reply).state == "no_coverage"
+
+
+def test_kiut_rejects_truncated_or_wrong_size_picture() -> None:
+    picture = recording("kiut_warszawa_siec_gazowa.png")
+    for content, size in ((picture[:5000], 707), (picture, 700)):
+        with pytest.raises(SourceError):
+            kiut.read_png(content, size)
 
 
 def test_osm_finds_roads_and_skips_paths() -> None:

@@ -1,13 +1,14 @@
 """KIUT GUGiK: sieci uzbrojenia terenu. Usługa daje tylko obraz, więc szukamy na nim linii."""
 
 import asyncio
-from io import BytesIO
+import zlib
 from typing import Literal
 
 import httpx2
 import numpy as np
+import png
 import shapely
-from PIL import Image, UnidentifiedImageError
+from numpy.typing import NDArray
 from pydantic import BaseModel
 
 from geoai.gis import ParcelGeometry
@@ -42,6 +43,21 @@ class UtilityFacts(BaseModel):
     failed: list[Medium]
 
 
+def read_png(content: bytes, pixels: int) -> NDArray[np.uint8]:
+    """Kwadratowy obraz RGBA. Dekoder jest w czystym Pythonie, bo obrazy dają obce serwery."""
+    try:
+        reader = png.Reader(bytes=content)
+        reader.preamble()
+        # Rozmiar sprawdzamy przed rozpakowaniem, żeby mały plik nie zajął całej pamięci.
+        if (reader.width, reader.height) != (pixels, pixels):
+            raise SourceError(NAME, "obraz o złym rozmiarze")
+        _, _, rows, _ = reader.asRGBA8()
+        data = b"".join(bytes(row) for row in rows)
+        return np.frombuffer(data, np.uint8).reshape(pixels, pixels, 4)
+    except (png.Error, zlib.error, EOFError, ValueError) as error:
+        raise SourceError(NAME, f"nieoczekiwana odpowiedź: {content[:100]!r}") from error
+
+
 async def _is_drawn(http: httpx2.AsyncClient, url: str, layer: str, parcel: ParcelGeometry) -> bool:
     pixels = int(2 * (half_size(parcel) + NEARBY_M) / PIXEL_M) + 1
     if pixels > MAX_PIXELS:
@@ -68,12 +84,7 @@ async def _is_drawn(http: httpx2.AsyncClient, url: str, layer: str, parcel: Parc
         # Niedziałający serwer powiatu milczy do końca limitu, druga próba nic nie daje.
         attempts=1,
     )
-    try:
-        image = np.asarray(Image.open(BytesIO(response.content), formats=["PNG"]).convert("RGBA"))
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
-        raise SourceError(NAME, f"nieoczekiwana odpowiedź: {response.text[:100]!r}") from error
-    if image.shape[:2] != (pixels, pixels):
-        raise SourceError(NAME, "obraz o złym rozmiarze")
+    image = await asyncio.to_thread(read_png, response.content, pixels)
     # Białe jest tło i otoczka napisów.
     drawn = (image[..., 3] > 128) & (image[..., :3].min(axis=2) < 230)
     rows, columns = np.nonzero(drawn)
