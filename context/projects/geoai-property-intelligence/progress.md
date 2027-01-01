@@ -9,7 +9,7 @@ updated: 2027-01-01
 - **Faza 0: szkielet.** CI zielone: https://github.com/faustyna77/sprawdzdzialke.com/actions/runs/52216008814
 - **Faza 1: wybór działki.** Wyszukiwanie po adresie, numerze z obrębem, identyfikatorze i na mapie; granice, powierzchnia, obwód, wymiary.
 - **Faza 2: konto i zadania.** Rejestracja, logowanie, reset i zmiana hasła, usunięcie konta; raporty z kolejki z postępem na żywo; historia i limit; Row Level Security. CI zielone: https://github.com/faustyna77/sprawdzdzialke.com/actions/runs/53012018057
-- **Faza 3: źródła krajowe.** GDOŚ, mapy powodziowe Wód Polskich, SOPO, NMT, KIUT, BDOT10k i OSM; siedem ocen z reguł w kodzie; raport częściowy przy awarii źródła.
+- **Faza 3: źródła krajowe.** GDOŚ, mapy powodziowe Wód Polskich, SOPO, NMT, KIUT, BDOT10k i OSM; siedem ocen z reguł w kodzie; raport częściowy przy awarii źródła. CI zielone: https://github.com/faustyna77/sprawdzdzialke.com/actions/runs/53072646461
 
 ## Current phase
 
